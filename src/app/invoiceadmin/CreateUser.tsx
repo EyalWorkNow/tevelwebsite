@@ -16,8 +16,13 @@ const empty = {
   plan: "", until: "", note: "",
 };
 
-export default function CreateUser({ meta, onCreated }: { meta: Meta; onCreated: (userId: string) => void }) {
+export default function CreateUser({ meta, onCreated, accountantBusiness }: {
+  meta: Meta;
+  onCreated: (userId: string) => void;
+  accountantBusiness?: { id: string; name: string };
+}) {
   const [f, setF] = useState(empty);
+  const [role, setRole] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (key: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -25,21 +30,21 @@ export default function CreateUser({ meta, onCreated }: { meta: Meta; onCreated:
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || (accountantBusiness && !role)) return;
     setBusy(true); setError("");
     const profile: Record<string, unknown> = {};
     if (f.phone.trim()) profile.phone = f.phone.trim();
     if (f.bizEmail.trim()) profile.email = f.bizEmail.trim();
     if (f.street.trim() || f.city.trim()) profile.address = { street: f.street.trim(), number: f.number.trim(), city: f.city.trim() };
     try {
-      const created = await api<{ userId: string }>("/users", {
-        body: {
-          email: f.email.trim(),
-          displayName: f.displayName.trim(),
-          password: f.password,
-          business: f.withBusiness ? { legalName: f.legalName.trim(), businessType: f.businessType, taxId: f.taxId.trim(), profile } : null,
-          plan: f.withBusiness && f.plan ? { planCode: f.plan, until: f.until || null, note: f.note.trim() } : null,
-        },
-      });
+      const account = { email: f.email.trim(), displayName: f.displayName.trim(), password: f.password };
+      const endpoint = accountantBusiness ? `/businesses/${accountantBusiness.id}/accountants` : "/users";
+      const body = accountantBusiness ? { ...account, role } : {
+        ...account,
+        business: f.withBusiness ? { legalName: f.legalName.trim(), businessType: f.businessType, taxId: f.taxId.trim(), profile } : null,
+        plan: f.withBusiness && f.plan ? { planCode: f.plan, until: f.until || null, note: f.note.trim() } : null,
+      };
+      const created = await api<{ userId: string }>(endpoint, { body });
       setF(empty);
       onCreated(created.userId);
     } catch (err) {
@@ -52,7 +57,8 @@ export default function CreateUser({ meta, onCreated }: { meta: Meta; onCreated:
   const blocked = meta.authMode === "supabase" && !meta.supabaseAdminConfigured;
   return (
     <form className="adm-card" onSubmit={submit}>
-      <h2 className="adm-h2">משתמש חדש</h2>
+      <h2 className="adm-h2">{accountantBusiness ? "רישום רואה חשבון" : "משתמש חדש"}</h2>
+      {accountantBusiness && <p className="adm-sub">החשבון ישויך לעסק <strong>{accountantBusiness.name}</strong>.</p>}
       <p className="adm-sub">
         {meta.authMode === "supabase"
           ? "המשתמש נוצר ב-Supabase עם מייל מאומת ומקושר לחשבון תבל. מסרו לו את הסיסמה בערוץ בטוח, או שלחו לו אחר כך קישור איפוס."
@@ -70,7 +76,18 @@ export default function CreateUser({ meta, onCreated }: { meta: Meta; onCreated:
         </label>
       </div>
       <hr className="adm-sep" />
+      {accountantBusiness ? (
+        <label className="adm-field">
+          <span>תפקיד בעסק</span>
+          <select className="adm-select" value={role} onChange={(event) => setRole(event.target.value)} required>
+            <option value="">בחירת תפקיד</option>
+            <option value="ACCOUNTANT_REP">רואה חשבון מייצג</option>
+            <option value="ACCOUNTANT">רואה חשבון מלא</option>
+          </select>
+        </label>
+      ) : <>
       <label className="adm-check"><input type="checkbox" checked={f.withBusiness} onChange={set("withBusiness")} /> לפתוח לו עסק (הוא יהיה הבעלים)</label>
+      {!f.withBusiness && <p className="adm-sub">ליצירת חשבון לרואה חשבון, צרו את המשתמש בלי לפתוח עסק. לאחר מכן פתחו את כרטיס העסק הקיים ובחרו ״שיוך רואה חשבון״.</p>}
       {f.withBusiness && (
         <>
           <div className="adm-grid" style={{ marginTop: 12 }}>
@@ -100,9 +117,10 @@ export default function CreateUser({ meta, onCreated }: { meta: Meta; onCreated:
           </div>
         </>
       )}
+      </>}
       {error && <p className="adm-error" role="alert">{error}</p>}
       <div className="adm-row" style={{ marginTop: 18 }}>
-        <button className="adm-btn" disabled={busy || blocked}>{busy ? "יוצר…" : "יצירת משתמש"}</button>
+        <button className="adm-btn" disabled={busy || blocked}>{busy ? "יוצר…" : accountantBusiness ? "יצירה ושיוך לעסק" : "יצירת משתמש"}</button>
       </div>
     </form>
   );

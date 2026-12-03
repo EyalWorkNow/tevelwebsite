@@ -23,6 +23,7 @@ export const ACTION_HE: Record<string, string> = {
   "user.sessions_revoked": "חיבורים נותקו",
   "user.password_reset": "איפוס סיסמה",
   "business.created": "עסק נוצר",
+  "business.accountant_linked": "רואה חשבון שויך לעסק",
   "business.profile_updated": "פרטי עסק עודכנו",
   "business.suspended": "עסק הושהה",
   "business.reactivated": "עסק הופעל",
