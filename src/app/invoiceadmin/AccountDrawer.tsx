@@ -1,4 +1,5 @@
 "use client";
+import CreateUser from "./CreateUser";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
 import type { Meta } from "./AdminApp";
@@ -43,7 +44,7 @@ interface UserDetail {
 const IDENTITY_HE: Record<string, string> = { apple: "Apple", google: "Google", supabase: "סיסמה" };
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "שגיאה");
 
-export default function AccountDrawer({ meta, userId, onClose, onNotify }: { meta: Meta; userId: string; onClose: () => void; onNotify: (a: AudiencePick) => void }) {
+export default function AccountDrawer({ meta, userId, focusBusinessId, onClose, onNotify }: { meta: Meta; userId: string; focusBusinessId?: string; onClose: () => void; onNotify: (a: AudiencePick) => void }) {
   const [detail, setDetail] = useState<UserDetail | null>(null);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
@@ -82,7 +83,7 @@ export default function AccountDrawer({ meta, userId, onClose, onNotify }: { met
         {u && detail && (
           <>
             <UserCard detail={detail} meta={meta} setConfirm={setConfirm} done={done} />
-            {detail.businesses.map((b) => <BusinessCard key={b.businessId} b={b} meta={meta} setConfirm={setConfirm} done={done} />)}
+            {detail.businesses.filter((business) => !focusBusinessId || business.businessId === focusBusinessId).map((b) => <BusinessCard key={b.businessId} b={b} meta={meta} setConfirm={setConfirm} done={done} />)}
             <AddBusiness userId={u.userId} meta={meta} done={done} disabled={u.status !== "ACTIVE"} />
             <UserNotificationsPanel userId={u.userId} onSend={() => onNotify({ type: "USER", value: u.userId, label: `${u.displayName ?? u.email} (${u.email})` })} />
             <section className="adm-card">
@@ -317,7 +318,105 @@ function BusinessCard({ b, meta, setConfirm, done }: { b: Business; meta: Meta; 
         )}
         <span className="adm-muted adm-mono" style={{ fontSize: 12 }}>{b.businessId}</span>
       </div>
+      <AccountantMembership business={b} meta={meta} setConfirm={setConfirm} done={done} />
     </section>
+  );
+}
+
+function AccountantMembership({ business, meta, setConfirm, done }: {
+  business: Business;
+  meta: Meta;
+  setConfirm: (request: ConfirmRequest) => void;
+  done: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"ACCOUNTANT" | "ACCOUNTANT_REP">("ACCOUNTANT_REP");
+  const businessName = business.profile.tradingName ?? business.profile.legalName;
+  const [linked, setLinked] = useState<{ userId: string; email: string; displayName: string | null; role: string }[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const businessId = business.businessId;
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    api<{ members: NonNullable<typeof linked> }>(`/businesses/${businessId}`)
+      .then(({ members }) => {
+        if (current) setLinked(members.filter((member) => member.role === "ACCOUNTANT" || member.role === "ACCOUNTANT_REP"));
+      })
+      .catch((error: unknown) => { if (current) setLoadError(msg(error)); });
+    return () => { current = false; };
+  }, [businessId, open]);
+
+  return (
+    <div>
+      <div className="adm-row">
+      <button type="button" className="adm-btn" aria-expanded={registering} disabled={business.status !== "ACTIVE"}
+        onClick={() => {
+          setOpen(false);
+          setRegistering((value) => !value);
+        }}>רישום רואה חשבון</button>
+      <button type="button" className="adm-btn-ghost" aria-expanded={open} disabled={business.status !== "ACTIVE"}
+        onClick={() => {
+          setRegistering(false);
+          setLinked(null);
+          setLoadError("");
+          setOpen((value) => !value);
+        }}>שיוך רואה חשבון קיים</button>
+      </div>
+      {registering && business.status === "ACTIVE" && (
+        <CreateUser meta={meta} accountantBusiness={{ id: businessId, name: businessName }}
+          onCreated={() => {
+            setRegistering(false);
+            done("החשבון נוצר ורואה החשבון שויך לעסק");
+          }} />
+      )}
+      {open && (
+        <>
+        {loadError && <p className="adm-error" role="alert">{loadError}</p>}
+        {!loadError && linked === null && <p className="adm-sub" role="status">טוען שיוכים…</p>}
+        {linked?.length === 0 && <p className="adm-sub">אין רואי חשבון משויכים.</p>}
+        {linked && linked.length > 0 && <ul aria-label="רואי חשבון משויכים">
+          {linked.map((member) => <li key={member.userId}>
+            {member.displayName && `${member.displayName} · `}<bdi>{member.email}</bdi> · {ROLE_HE[member.role] ?? member.role}
+          </li>)}
+        </ul>}
+        <form className="adm-grid" onSubmit={(event) => {
+          event.preventDefault();
+          const targetEmail = email.trim().toLowerCase();
+          setConfirm({
+            title: "אישור שיוך רואה חשבון",
+            text: `לשייך את ${targetEmail} לעסק ${businessName} בתפקיד ${ROLE_HE[role]}?`,
+            confirmLabel: "שיוך לעסק",
+            typeToConfirm: targetEmail,
+            withReason: true,
+            run: async (reason) => {
+              const result = await api<{ changed: boolean }>(`/businesses/${business.businessId}/accountant-membership`, {
+                body: { email: targetEmail, role, reason },
+              });
+              setOpen(false);
+              setEmail("");
+              done(result.changed ? "רואה החשבון שויך לעסק" : "רואה החשבון כבר משויך בתפקיד שבחרת");
+            },
+          });
+        }}>
+          <label className="adm-field"><span>דוא״ל של חשבון קיים</span>
+            <input className="adm-input" type="email" required dir="ltr" value={email}
+              onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <label className="adm-field"><span>תפקיד בעסק</span>
+            <select className="adm-select" value={role}
+              onChange={(event) => setRole(event.target.value === "ACCOUNTANT" ? "ACCOUNTANT" : "ACCOUNTANT_REP")}>
+              <option value="ACCOUNTANT_REP">רואה חשבון מייצג</option>
+              <option value="ACCOUNTANT">רואה חשבון מלא</option>
+            </select>
+          </label>
+          <p className="adm-sub">{role === "ACCOUNTANT" ? "כולל הרשאה להפיק ולשלוח מסמכים בהתאם להרשאות התפקיד." : "גישה לדוחות, אישור הוצאות והגדרות חשבונאיות של רואה חשבון מייצג."}</p>
+          <div className="adm-row"><button className="adm-btn">המשך לאישור</button></div>
+        </form>
+        </>
+      )}
+    </div>
   );
 }
 

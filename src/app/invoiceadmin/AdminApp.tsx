@@ -4,6 +4,9 @@ import { TevelLogo } from "@/components/icons";
 import { api, ApiError, setCsrf } from "./api";
 import Accounts from "./Accounts";
 import CreateUser from "./CreateUser";
+import AccountantRegistration from "./AccountantRegistration";
+import AdminOverview from "./AdminOverview";
+import { AdminAccess, AdminSettings } from "./AdminSettings";
 import AuditLog from "./AuditLog";
 import AccountDrawer from "./AccountDrawer";
 import Notifications, { type AudiencePick } from "./Notifications";
@@ -22,13 +25,27 @@ export interface Meta {
 }
 interface SessionBody { email: string; csrfToken: string }
 
-type Tab = "accounts" | "create" | "notifications" | "audit";
+export type Tab = "dashboard" | "accounts" | "create" | "accountant" | "firms" | "settings" | "access" | "notifications" | "audit";
+
+const tabs: readonly [Tab, string][] = [
+  ["dashboard", "דשבורד"], ["accounts", "חשבונות"], ["settings", "הגדרות"],
+  ["access", "ניהול הרשאות"], ["notifications", "התראות"], ["audit", "יומן פעולות"],
+];
+
+const shortcuts: readonly { tab: Tab; label: string; description: string }[] = [
+  { tab: "accountant", label: "הוסף רואה חשבון", description: "פתיחת חשבון ושיוך לעסק קיים" },
+  { tab: "create", label: "הוסף משתמש", description: "פתיחת חשבון משתמש במערכת" },
+  { tab: "firms", label: "הוסף משרד רואי חשבון", description: "ניהול לקוחות, צוות והרשאות משרד" },
+  { tab: "settings", label: "הגדרות", description: "הגדרות פלטפורמה ופרטי עסקים" },
+  { tab: "access", label: "ניהול הרשאות", description: "בדיקת גישה ותפקידים לפי עסק" },
+];
 
 export default function AdminApp() {
   const [state, setState] = useState<"loading" | "out" | "in">("loading");
   const [meta, setMeta] = useState<Meta | null>(null);
-  const [tab, setTab] = useState<Tab>("accounts");
+  const [tab, setTab] = useState<Tab>("dashboard");
   const [openUser, setOpenUser] = useState<string | null>(null);
+  const [settingsBusinessId, setSettingsBusinessId] = useState<string>();
   const [refresh, setRefresh] = useState(0);
   const [preset, setPreset] = useState<AudiencePick | null>(null);
   const [composeKey, setComposeKey] = useState(0);
@@ -56,6 +73,18 @@ export default function AdminApp() {
     return () => window.removeEventListener("adm-expired", onExpired);
   }, []);
 
+  const navigate = (next: Tab) => {
+    setOpenUser(null);
+    setSettingsBusinessId(undefined);
+    setTab(next);
+  };
+
+  const openCreated = (id: string) => {
+    setRefresh((value) => value + 1);
+    setTab("accounts");
+    setOpenUser(id);
+  };
+
   const logout = async () => {
     await api("/auth/logout", { body: {} }).catch(() => undefined);
     setState("out");
@@ -74,23 +103,44 @@ export default function AdminApp() {
       <div className="adm-head-row">
         <div>
           <p className="adm-eyebrow">תבל חשבוניות</p>
-          <h1 className="adm-h1">משתמשים ועסקים</h1>
+          <h1 className="adm-h1">ניהול הפלטפורמה</h1>
         </div>
-        <button className="adm-btn adm-btn-lg" onClick={() => compose(null)} data-testid="cta-notify">🔔 שלח התראה</button>
+        <button className="adm-btn-ghost adm-btn-lg" onClick={() => compose(null)} data-testid="cta-notify">שלח התראה</button>
       </div>
-      <p className="adm-sub">כל פעולה כאן נרשמת ביומן הפעולות. נתוני הנהלת חשבונות לעולם לא נמחקים: השהיה חוסמת כניסה ושימוש, וניתן לבטל אותה.</p>
+      <nav className="adm-quick-actions" aria-label="פעולות בסיסיות">
+        {shortcuts.map(({ tab: target, label, description }) => (
+          <button type="button" key={target} className="adm-quick-action"
+            data-testid={target === "accountant" ? "cta-accountant-registration" : undefined}
+            aria-current={tab === target ? "page" : undefined} onClick={() => navigate(target)}>
+            <strong>{label}</strong><span>{description}</span>
+          </button>
+        ))}
+      </nav>
       {meta.authMode === "supabase" && !meta.supabaseAdminConfigured && (
         <div className="adm-card" role="status" style={{ borderColor: "var(--color-amber)" }}>
           <strong>חסר מפתח Supabase בשרת.</strong> הכניסה לאפליקציה עוברת דרך Supabase, ולכן יצירת משתמשים וקביעת סיסמה דורשות את SUPABASE_SERVICE_ROLE_KEY בשרת החשבוניות. שאר הפעולות עובדות.
         </div>
       )}
-      <div className="adm-tabs" role="tablist">
-        {([["accounts", "חשבונות"], ["create", "משתמש חדש"], ["notifications", "התראות"], ["audit", "יומן פעולות"]] as [Tab, string][]).map(([key, label]) => (
-          <button key={key} role="tab" className="adm-tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
+      <nav className="adm-tabs" aria-label="ניווט אדמין">
+        {tabs.map(([key, label]) => (
+          <button type="button" key={key} className="adm-tab" aria-current={tab === key ? "page" : undefined}
+            onClick={() => navigate(key)}>{label}</button>
         ))}
-      </div>
+      </nav>
+      {tab === "dashboard" && <AdminOverview navigate={navigate} />}
+      {tab === "settings" && <AdminSettings meta={meta} onOpen={(userId, businessId) => {
+        setSettingsBusinessId(businessId);
+        setOpenUser(userId);
+      }} />}
+      {tab === "access" && <AdminAccess onOpen={setOpenUser} />}
+      {tab === "firms" && <section className="adm-card" aria-labelledby="adm-firm-title">
+        <h2 className="adm-h2" id="adm-firm-title">הוספת משרד רואי חשבון</h2>
+        <p className="adm-sub">פתיחת משרד עם מנהל, עובדים ותיקי לקוחות דורשת הגדרת גישה נפרדת לכל משרד. האפשרות עדיין אינה זמינה.</p>
+        <button type="button" className="adm-btn-ghost" onClick={() => navigate("accountant")}>הוספת רואה חשבון לעסק קיים</button>
+      </section>}
       {tab === "accounts" && <Accounts meta={meta} onOpen={setOpenUser} refresh={refresh} onNotify={compose} />}
-      {tab === "create" && <CreateUser meta={meta} onCreated={(id) => { setRefresh((n) => n + 1); setTab("accounts"); setOpenUser(id); }} />}
+      {tab === "create" && <CreateUser meta={meta} onCreated={openCreated} />}
+      {tab === "accountant" && <AccountantRegistration meta={meta} onCreated={openCreated} />}
       {tab === "notifications" && (
         <>
           <div className="adm-tabs adm-subtabs" role="tablist" aria-label="התראות">
@@ -104,7 +154,8 @@ export default function AdminApp() {
         </>
       )}
       {tab === "audit" && <AuditLog />}
-      {openUser !== null && <AccountDrawer meta={meta} userId={openUser} onClose={() => { setOpenUser(null); setRefresh((n) => n + 1); }}
+      {openUser !== null && <AccountDrawer meta={meta} userId={openUser} focusBusinessId={tab === "settings" ? settingsBusinessId : undefined}
+        onClose={() => { setOpenUser(null); setSettingsBusinessId(undefined); setRefresh((n) => n + 1); }}
         onNotify={compose} />}
     </div>
   );
