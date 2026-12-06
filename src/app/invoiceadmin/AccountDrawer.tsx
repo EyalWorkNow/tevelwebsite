@@ -177,10 +177,15 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
           })}>הפעלת משתמש</button>
         ) : (
           <button className="adm-btn-danger" onClick={() => setConfirm({
-            title: "השהיית המשתמש", text: "הכניסה תיחסם בכל הדרכים וכל החיבורים ינותקו. שום נתון לא נמחק, ואפשר להפעיל שוב בכל עת.", confirmLabel: "השהיה", withReason: true, danger: true,
+            title: "הקפאת המשתמש", text: "הכניסה תיחסם בכל הדרכים וכל החיבורים ינותקו. שום נתון לא נמחק, ואפשר להפעיל שוב בכל עת.", confirmLabel: "השהיה", withReason: true, danger: true,
             run: async (reason) => { await api(`/users/${u.userId}/suspend`, { body: { reason } }); done("המשתמש הושהה"); },
-          })}>השהיית משתמש</button>
+          })}>הקפאת משתמש</button>
         )}
+        <button className="adm-btn-danger" onClick={() => setConfirm({
+          title: "מחיקת משתמש", text: `החשבון ${u.email} יימחק לצמיתות: הכניסה תיחסם, הפרטים יוסרו והעסק שבבעלותו ייסגר. אי אפשר לשחזר. מחיקה אפשרית רק אם אין מסמכים שהופקו.`,
+          confirmLabel: "מחיקה", withReason: true, danger: true, typeToConfirm: u.email,
+          run: async (reason) => { await api(`/users/${u.userId}/delete`, { body: { confirmEmail: u.email, reason } }); done("המשתמש נמחק"); },
+        })}>מחיקת משתמש</button>
       </div>
     </section>
   );
@@ -319,6 +324,7 @@ function BusinessCard({ b, meta, setConfirm, done }: { b: Business; meta: Meta; 
         <span className="adm-muted adm-mono" style={{ fontSize: 12 }}>{b.businessId}</span>
       </div>
       <AccountantMembership business={b} meta={meta} setConfirm={setConfirm} done={done} />
+      <AddEmployeeLogin businessId={b.businessId} disabled={b.status === "CLOSED"} done={done} />
     </section>
   );
 }
@@ -447,5 +453,35 @@ function AddBusiness({ userId, meta, done, disabled }: { userId: string; meta: M
       {error && <p className="adm-error" role="alert">{error}</p>}
       <div className="adm-row" style={{ marginTop: 12 }}><button className="adm-btn" disabled={legalName.trim().length < 2} onClick={add}>פתיחת עסק</button><button className="adm-btn-ghost" onClick={() => setOpen(false)}>ביטול</button></div>
     </section>
+  );
+}
+
+function AddEmployeeLogin({ businessId, disabled, done }: { businessId: string; disabled: boolean; done: (t: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  if (!open) return <div className="adm-row" style={{ marginTop: 12 }}><button className="adm-btn-ghost" disabled={disabled} onClick={() => { setPassword(strongPassword()); setOpen(true); }}>+ כניסת עובד (שם משתמש וסיסמה)</button></div>;
+  const add = async () => {
+    setError("");
+    try {
+      await api(`/businesses/${businessId}/employee-login`, { body: { displayName, login, password, role: "EMPLOYEE" } });
+      setOpen(false); setDisplayName(""); setLogin("");
+      done(`כניסת העובד נוצרה. שם משתמש: ${login} · סיסמה: ${password} (נא להעביר לעובד, היא לא תוצג שוב)`);
+    } catch (e) { setError(e instanceof ApiError ? e.message : "שגיאה"); }
+  };
+  return (
+    <div className="adm-card" style={{ marginTop: 12 }}>
+      <h3 className="adm-h3">כניסת עובד נפרדת</h3>
+      <p className="adm-muted">כניסה עם שם משתמש וסיסמה, נפרדת מחשבון המייל של האדם (מתאים למי שהוא גם בעל עסק וגם עובד).</p>
+      <div className="adm-grid">
+        <label className="adm-field"><span>שם העובד</span><input className="adm-input" value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>
+        <label className="adm-field"><span>שם משתמש</span><input className="adm-input adm-mono" dir="ltr" value={login} onChange={(e) => setLogin(e.target.value)} /></label>
+        <label className="adm-field"><span>סיסמה</span><input className="adm-input adm-mono" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+      </div>
+      {error && <p className="adm-error" role="alert">{error}</p>}
+      <div className="adm-row" style={{ marginTop: 12 }}><button className="adm-btn" disabled={displayName.trim().length < 2 || login.trim().length < 3 || password.length < 10} onClick={add}>יצירה</button><button className="adm-btn-ghost" onClick={() => setOpen(false)}>ביטול</button></div>
+    </div>
   );
 }

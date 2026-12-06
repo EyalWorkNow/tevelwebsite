@@ -12,6 +12,8 @@ export const ROLE_HE: Record<string, string> = { OWNER: "בעלים", ADMIN: "מ
 export const PROVIDER_HE: Record<string, string> = { COMP: "הוענק ידנית", CARDCOM: "Cardcom", APPLE: "App Store" };
 export const SUB_STATUS_HE: Record<string, string> = { ACTIVE: "פעיל", CANCELLED: "בוטל", PENDING: "ממתין", PAST_DUE: "בפיגור" };
 export const ACTION_HE: Record<string, string> = {
+  "user.deleted": "משתמש נמחק",
+  "member.employee_login_created": "נוצרה כניסת עובד",
   "staff.added": "איש תבל נוסף",
   "staff.removed": "איש תבל הוסר",
   "member.role_changed": "תפקיד בעסק שונה",

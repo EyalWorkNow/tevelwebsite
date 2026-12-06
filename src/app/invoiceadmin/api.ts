@@ -35,6 +35,7 @@ export async function api<T = Record<string, unknown>>(path: string, init: { met
 }
 
 const ERRORS: Record<string, string> = {
+  HAS_DOCUMENTS: "אי אפשר למחוק: בעסק הופקו מסמכים. אפשר להקפיא את המשתמש במקום.",
   UNAUTHENTICATED: "פג תוקף הכניסה. צריך להתחבר מחדש.",
   CODE_INVALID: "הקוד שגוי. אפשר לנסות שוב.",
   CODE_LOCKED: "יותר מדי ניסיונות. צריך לבקש קוד חדש.",
