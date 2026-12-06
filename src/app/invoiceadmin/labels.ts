@@ -8,10 +8,16 @@ export const BUSINESS_TYPE_HE: Record<string, string> = {
 export const PLAN_HE: Record<string, string> = { START: "מתחילים", GROW: "צומחים", UNLIMITED: "בלי גבולות", NONE: "ללא מסלול" };
 export const USER_STATUS_HE: Record<string, string> = { ACTIVE: "פעיל", DISABLED: "מושהה", INVITED: "הוזמן" };
 export const BUSINESS_STATUS_HE: Record<string, string> = { ACTIVE: "פעיל", SUSPENDED: "מושהה", CLOSED: "נסגר" };
-export const ROLE_HE: Record<string, string> = { OWNER: "בעלים", ADMIN: "מנהל", ACCOUNTANT: "רו״ח", EMPLOYEE: "עובד", READ_ONLY: "צפייה", CASHIER: "קופאי" };
+export const ROLE_HE: Record<string, string> = { OWNER: "בעלים", ADMIN: "מנהל", ACCOUNTANT: "רו״ח", ACCOUNTANT_REP: "רו״ח מייצג", EMPLOYEE: "עובד", READ_ONLY: "צפייה", CASHIER: "קופאי" };
 export const PROVIDER_HE: Record<string, string> = { COMP: "הוענק ידנית", CARDCOM: "Cardcom", APPLE: "App Store" };
 export const SUB_STATUS_HE: Record<string, string> = { ACTIVE: "פעיל", CANCELLED: "בוטל", PENDING: "ממתין", PAST_DUE: "בפיגור" };
 export const ACTION_HE: Record<string, string> = {
+  "staff.added": "איש תבל נוסף",
+  "staff.removed": "איש תבל הוסר",
+  "member.role_changed": "תפקיד בעסק שונה",
+  "member.revoked": "גישה לעסק נחסמה",
+  "member.restored": "גישה לעסק שוחזרה",
+  "user.accountant_office_set": "משרד רואה חשבון עודכן",
   "admin.sign_in_code_sent": "נשלח קוד כניסה",
   "admin.sign_in": "כניסה לניהול",
   "admin.sign_in_failed": "קוד שגוי",

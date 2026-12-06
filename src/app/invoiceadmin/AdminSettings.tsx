@@ -5,6 +5,7 @@ import { ROLE_HE } from "./labels";
 import { StatusPill, type AccountBusiness } from "./Accounts";
 import type { Meta } from "./AdminApp";
 import BusinessPicker from "./BusinessPicker";
+import Confirm, { type ConfirmRequest } from "./Confirm";
 
 export function AdminSettings({ meta, onOpen }: { meta: Meta; onOpen: (userId: string, businessId: string) => void }) {
   return <>
@@ -29,47 +30,132 @@ interface Member {
   displayName: string | null;
   role: string;
   status: string;
+  revokedAt: string | null;
+  managed: boolean;
+  officeName: string | null;
+  isOfficeManager: boolean;
 }
 
-export function AdminAccess({ onOpen }: { onOpen: (userId: string) => void }) {
-  const [business, setBusiness] = useState<AccountBusiness | null>(null);
-  return <>
-    <BusinessPicker heading="גישה לעסקים" description="בחרו עסק כדי לבדוק אילו משתמשים משויכים אליו ובאילו תפקידים."
-      selectedId={business?.businessId} onClear={() => setBusiness(null)} onSelect={setBusiness} />
-    {business && <Members key={business.businessId} business={business} onOpen={onOpen} />}
-  </>;
-}
+const CHANGEABLE = ["ADMIN", "ACCOUNTANT", "ACCOUNTANT_REP", "EMPLOYEE", "READ_ONLY", "CASHIER"];
+const MANAGED = ["EMPLOYEE", "CASHIER"];
 
 function Members({ business, onOpen }: { business: AccountBusiness; onOpen: (userId: string) => void }) {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const id = business.businessId;
   useEffect(() => {
     let current = true;
-    api<{ members: Member[] }>(`/businesses/${id}`).then(
+    api<{ members: Member[] }>(`/businesses/${id}/members`).then(
       ({ members }) => { if (current) { setMembers(members); setError(""); } },
       (error: unknown) => { if (current) setError(error instanceof ApiError ? error.message : "טעינת ההרשאות נכשלה."); },
     );
     return () => { current = false; };
   }, [id, revision]);
+  const reload = () => setRevision((value) => value + 1);
+  const name = (m: Member) => m.displayName ?? m.email;
+
+  const changeRole = (m: Member, role: string) => setConfirm({
+    title: "שינוי תפקיד", text: `${name(m)}: ${ROLE_HE[m.role] ?? m.role} ← ${ROLE_HE[role] ?? role}. ההרשאות הנוספות שניתנו לו יאופסו.`,
+    confirmLabel: "שינוי תפקיד", withReason: true,
+    run: async (reason) => { await api(`${"/businesses/" + id}/members/${m.userId}/role`, { body: { role, reason } }); reload(); },
+  });
+  const setAccess = (m: Member, revoke: boolean) => setConfirm({
+    title: revoke ? "חסימת גישה" : "שחזור גישה", text: revoke ? `${name(m)} לא יוכל להיכנס לעסק. אפשר לשחזר.` : `${name(m)} יחזור לתפקיד ${ROLE_HE[m.role] ?? m.role}.`,
+    confirmLabel: revoke ? "חסימה" : "שחזור", withReason: true, danger: revoke,
+    run: async (reason) => { await api(`/businesses/${id}/members/${m.userId}/${revoke ? "revoke" : "restore"}`, { body: { reason } }); reload(); },
+  });
+  const setOffice = (m: Member) => {
+    const office = window.prompt("שם המשרד", m.officeName ?? "");
+    if (office === null || office.trim() === "") return;
+    setConfirm({
+      title: "מנהל משרד", text: `${name(m)} במשרד "${office.trim()}": ${m.isOfficeManager ? "להסיר" : "לסמן"} כמנהל משרד.`,
+      confirmLabel: "אישור",
+      run: async () => { await api(`/users/${m.userId}/accountant-office`, { body: { officeName: office.trim(), isOfficeManager: !m.isOfficeManager } }); reload(); },
+    });
+  };
 
   return <section className="adm-card">
     <h2 className="adm-h2">{business.tradingName ?? business.legalName}</h2>
     {error && <p className="adm-error" role="alert">{error} <button type="button" className="adm-btn-ghost"
-      onClick={() => setRevision((value) => value + 1)}>ניסיון נוסף</button></p>}
+      onClick={reload}>ניסיון נוסף</button></p>}
     {!error && members === null && <p className="adm-muted" role="status">טוען משתמשים ותפקידים…</p>}
     {members?.length === 0 && <p className="adm-muted">אין חשבונות משויכים.</p>}
     {members && members.length > 0 && <div className="adm-table-wrap">
       <table className="adm-table">
         <thead><tr><th>משתמש</th><th>דוא״ל</th><th>תפקיד בעסק</th><th>סטטוס</th><th>פעולות</th></tr></thead>
-        <tbody>{members.map((member) => <tr key={member.userId}>
-          <td>{member.displayName ?? "—"}</td><td><bdi>{member.email}</bdi></td>
-          <td>{ROLE_HE[member.role] ?? member.role}</td>
-          <td><StatusPill status={member.status} kind="user" /></td>
-          <td><button type="button" className="adm-btn-ghost" onClick={() => onOpen(member.userId)}>פתיחת חשבון</button></td>
-        </tr>)}</tbody>
+        <tbody>{members.map((m) => {
+          const options = m.managed ? MANAGED : CHANGEABLE;
+          const accountant = m.role === "ACCOUNTANT" || m.role === "ACCOUNTANT_REP";
+          return <tr key={m.userId} style={m.revokedAt ? { opacity: 0.6 } : undefined}>
+            <td>{m.displayName ?? "—"}{m.managed && <span className="adm-muted"> · כניסה שנפתחה ע״י המעסיק</span>}
+              {m.isOfficeManager && <span className="adm-muted"> · מנהל משרד {m.officeName}</span>}</td>
+            <td><bdi>{m.email}</bdi></td>
+            <td>{m.role === "OWNER" ? ROLE_HE.OWNER :
+              <select className="adm-input" aria-label={`תפקיד של ${name(m)}`} value={m.role} disabled={m.revokedAt !== null}
+                onChange={(e) => e.target.value !== m.role && changeRole(m, e.target.value)}>
+                {!options.includes(m.role) && <option value={m.role}>{ROLE_HE[m.role] ?? m.role}</option>}
+                {options.map((r) => <option key={r} value={r}>{ROLE_HE[r] ?? r}</option>)}
+              </select>}</td>
+            <td>{m.revokedAt ? "גישה חסומה" : <StatusPill status={m.status} kind="user" />}</td>
+            <td className="adm-row">
+              <button type="button" className="adm-btn-ghost" onClick={() => onOpen(m.userId)}>פתיחת חשבון</button>
+              {accountant && !m.revokedAt && <button type="button" className="adm-btn-ghost" onClick={() => setOffice(m)}>{m.isOfficeManager ? "הסרת מנהל משרד" : "סימון כמנהל משרד"}</button>}
+              {m.role !== "OWNER" && <button type="button" className="adm-btn-ghost" onClick={() => setAccess(m, !m.revokedAt)}>{m.revokedAt ? "שחזור גישה" : "חסימת גישה"}</button>}
+            </td>
+          </tr>;
+        })}</tbody>
       </table>
     </div>}
+    {confirm && <Confirm request={confirm} onClose={() => setConfirm(null)} />}
   </section>;
+}
+
+interface StaffBody { owners: string[]; staff: { email: string; displayName: string | null; revokedAt: string | null }[]; canManage: boolean }
+
+function Staff() {
+  const [data, setData] = useState<StaffBody | null>(null);
+  const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  const load = () => api<StaffBody>("/staff").then(setData, (e: unknown) => setError(e instanceof ApiError ? e.message : "טעינה נכשלה"));
+  useEffect(() => { void load(); }, []);
+  const save = (address: string, displayName: string, active: boolean) => setConfirm({
+    title: active ? "הוספת איש תבל" : "הסרת איש תבל",
+    text: active ? `${address} יוכל להיכנס לקונסולה (עם קוד במייל).` : `${address} יאבד גישה לקונסולה מיד.`,
+    confirmLabel: active ? "הוספה" : "הסרה", danger: !active,
+    run: async () => { await api("/staff", { body: { email: address, displayName, active } }); setEmail(""); setName(""); await load(); },
+  });
+  return <section className="adm-card" aria-labelledby="adm-staff-title">
+    <h2 className="adm-h2" id="adm-staff-title">אנשי תבל</h2>
+    <p className="adm-sub">מי יכול להיכנס לקונסולה הזאת. הבעלים (מוגדרים בשרת) אינם ניתנים להסרה מכאן.</p>
+    {error && <p className="adm-error" role="alert">{error}</p>}
+    {data && <>
+      <ul className="adm-list">
+        {data.owners.map((o) => <li key={o}><bdi>{o}</bdi> <span className="adm-muted">· בעלים</span></li>)}
+        {data.staff.filter((x) => !x.revokedAt).map((x) => <li key={x.email}>
+          <bdi>{x.email}</bdi> {x.displayName && <span className="adm-muted">· {x.displayName}</span>}
+          {data.canManage && <button type="button" className="adm-btn-ghost" onClick={() => save(x.email, x.displayName ?? "", false)}>הסרה</button>}
+        </li>)}
+      </ul>
+      {data.canManage ? <div className="adm-row">
+        <input className="adm-input" dir="ltr" type="email" placeholder="מייל" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="adm-input" placeholder="שם (לא חובה)" value={name} onChange={(e) => setName(e.target.value)} />
+        <button type="button" className="adm-btn" disabled={!email.includes("@")} onClick={() => save(email.trim(), name.trim(), true)}>הוספה</button>
+      </div> : <p className="adm-muted">רק הבעלים יכולים להוסיף או להסיר אנשי תבל.</p>}
+    </>}
+    {confirm && <Confirm request={confirm} onClose={() => setConfirm(null)} />}
+  </section>;
+}
+
+export function AdminAccess({ onOpen }: { onOpen: (userId: string) => void }) {
+  const [business, setBusiness] = useState<AccountBusiness | null>(null);
+  return <>
+    <BusinessPicker heading="גישה לעסקים" description="בחרו עסק כדי לראות את המשתמשים שלו, לשנות תפקידים, לחסום ולשחזר גישה."
+      selectedId={business?.businessId} onClear={() => setBusiness(null)} onSelect={setBusiness} />
+    {business && <Members key={business.businessId} business={business} onOpen={onOpen} />}
+    <Staff />
+  </>;
 }
