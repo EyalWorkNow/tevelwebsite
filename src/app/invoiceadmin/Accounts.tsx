@@ -23,7 +23,7 @@ export function SignInPills({ signIn }: { signIn: { apple: boolean; google: bool
   const externalOnly = !signIn.password && (signIn.apple || signIn.google);
   const cls = externalOnly ? "adm-pill adm-pill-warn" : "adm-pill";
   return (
-    <span className="adm-signin" title={externalOnly ? "נכנס רק עם Apple/Google — צרו לו סיסמה" : undefined}>
+    <span className="adm-signin-pills" title={externalOnly ? "נכנס רק עם Apple/Google — צרו לו סיסמה" : undefined}>
       {signIn.apple && <span className={cls}>Apple</span>}
       {signIn.google && <span className={cls}>Google</span>}
       {signIn.password ? <span className="adm-pill adm-pill-ok">סיסמה</span> : externalOnly ? null : <span className="adm-pill adm-pill-bad">אין דרך כניסה</span>}
