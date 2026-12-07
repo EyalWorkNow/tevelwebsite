@@ -82,6 +82,17 @@ export default function Accounts({ meta, onOpen, refresh, onNotify }: { meta: Me
     return () => { live = false; };
   }, [debounced, plan, status, businessStatus, businessType, offset, refresh]);
 
+  // Same dealer number on two different businesses (within the loaded page).
+  const byTaxId = new Map<string, Set<string>>();
+  for (const b of data?.rows.flatMap((r) => r.businesses) ?? []) {
+    if (b.taxId && b.status !== "CLOSED") byTaxId.set(b.taxId, (byTaxId.get(b.taxId) ?? new Set<string>()).add(b.businessId));
+  }
+  const dupTaxIds = [...byTaxId].filter(([, ids]) => ids.size > 1).map(([taxId]) => taxId);
+  const needle = debounced.toLowerCase();
+  // Why a row matched when it is not the user's own sign-in e-mail.
+  const viaBusinessEmail = (row: AccountRow) => needle.includes("@") && !row.email.toLowerCase().includes(needle)
+    && row.businesses.some((b) => b.email?.toLowerCase().includes(needle));
+
   const filter = (setter: (v: string) => void) => (e: React.ChangeEvent<HTMLSelectElement>) => { setter(e.target.value); setOffset(0); };
 
   return (
@@ -116,6 +127,7 @@ export default function Accounts({ meta, onOpen, refresh, onNotify }: { meta: Me
         </label>
       </div>
       {error && <p className="adm-error" role="alert">{error}</p>}
+      {dupTaxIds.length > 0 && <p className="adm-banner-warn" role="status">אותו ח.פ / ע.מ רשום ביותר מעסק אחד: <bdi>{dupTaxIds.join(", ")}</bdi></p>}
       {data !== null && <ExternalOnlyBanner count={data.externalOnlyCount ?? 0} externalOn={meta.externalSignInEnabled !== false} />}
       {data === null ? <p className="adm-muted">טוען…</p> : data.rows.length === 0 ? <p className="adm-muted">לא נמצאו חשבונות.</p> : (
         <>
@@ -127,7 +139,7 @@ export default function Accounts({ meta, onOpen, refresh, onNotify }: { meta: Me
                   const b = row.businesses;
                   return (
                     <tr key={row.userId} onClick={() => onOpen(row.userId)} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") onOpen(row.userId); }}>
-                      <td><div>{row.displayName ?? "—"}</div><div className="adm-muted adm-mono" style={{ fontSize: 12 }}>{row.email}</div>{row.signIn && <SignInPills signIn={row.signIn} />}</td>
+                      <td><div>{row.displayName ?? "—"}</div><div className="adm-muted adm-mono" style={{ fontSize: 12 }}>{row.email}</div>{viaBusinessEmail(row) && <div className="adm-pill adm-pill-warn">התאמה לפי מייל העסק</div>}{row.signIn && <SignInPills signIn={row.signIn} />}</td>
                       <td>{b.length === 0 ? <span className="adm-muted">אין עסק</span> : b.map((x) => <div key={x.businessId}>{x.tradingName ?? x.legalName}</div>)}</td>
                       <td>{b.map((x) => <div key={x.businessId} className="adm-mono">{x.taxId ?? "—"}</div>)}</td>
                       <td>{b.map((x) => <div key={x.businessId}>{BUSINESS_TYPE_HE[x.businessType] ?? x.businessType}</div>)}</td>
@@ -150,6 +162,7 @@ export default function Accounts({ meta, onOpen, refresh, onNotify }: { meta: Me
                 <button className="adm-acc-card" onClick={() => onOpen(row.userId)}>
                   <div className="adm-row" style={{ justifyContent: "space-between" }}><strong>{row.displayName ?? row.email}</strong><StatusPill status={row.status} kind="user" /></div>
                   <div className="adm-muted adm-mono" style={{ fontSize: 12 }}>{row.email}</div>
+                  {viaBusinessEmail(row) && <div className="adm-pill adm-pill-warn">התאמה לפי מייל העסק</div>}
                   {row.signIn && <SignInPills signIn={row.signIn} />}
                   {row.businesses.map((x) => <div key={x.businessId} className="adm-row" style={{ marginTop: 6 }}>{x.tradingName ?? x.legalName} <PlanPill plan={x.plan} /></div>)}
                 </button>

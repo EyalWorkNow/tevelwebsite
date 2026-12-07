@@ -435,7 +435,11 @@ function AddBusiness({ userId, meta, done, disabled }: { userId: string; meta: M
   if (!open) return <div className="adm-row" style={{ marginBottom: 16 }}><button className="adm-btn-ghost" disabled={disabled} onClick={() => setOpen(true)}>+ עסק נוסף למשתמש</button></div>;
   const add = async () => {
     setError("");
-    try { await api(`/users/${userId}/businesses`, { body: { legalName, businessType, taxId } }); setOpen(false); setLegalName(""); setTaxId(""); done("העסק נפתח"); }
+    try { const body = { legalName, businessType, taxId };
+      await api(`/users/${userId}/businesses`, { body }).catch((err: unknown) => {
+        if (!(err instanceof ApiError && err.code === "TAX_ID_EXISTS" && window.confirm(`${err.message}\nליצור בכל זאת עסק נוסף עם אותו מספר?`))) throw err;
+        return api(`/users/${userId}/businesses`, { body: { ...body, allowDuplicateTaxId: true } });
+      }); setOpen(false); setLegalName(""); setTaxId(""); done("העסק נפתח"); }
     catch (e) { setError(msg(e)); }
   };
   return (

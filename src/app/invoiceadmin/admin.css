@@ -217,7 +217,7 @@
   color: var(--color-paper);
   cursor: pointer;
 }
-.adm-quick-action:nth-child(-n + 3) {
+.adm-quick-action:nth-child(-n + 2) {
   border-color: color-mix(in srgb, var(--color-brand) 60%, var(--color-line));
 }
 .adm-quick-action span { color: var(--color-muted); font-size: 13px; }

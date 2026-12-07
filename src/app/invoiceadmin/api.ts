@@ -53,6 +53,9 @@ const ERRORS: Record<string, string> = {
   SUPABASE_SUBJECT_UNKNOWN: "המשתמש עוד לא התחבר דרך Supabase. אפשר לשלוח לו קישור איפוס.",
   SUPABASE_USER_EXISTS: "המייל כבר רשום ב-Supabase.",
   NOT_FOUND: "לא נמצא.",
+  MEMBER_EXISTS: "המשתמש כבר משויך לעסק. אם הגישה פעילה, שנו את התפקיד בטבלה.",
+  BUSINESS_NOT_ACTIVE: "העסק אינו פעיל.",
+  MANAGED_ACCOUNT_RESTRICTED: "כניסה שנפתחה ע״י מעסיק מוגבלת לעסק שלו ולתפקיד עובד או קופאי.",
   NETWORK: "אין חיבור לשרת החשבוניות.",
 };
 

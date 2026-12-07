@@ -66,6 +66,13 @@ function Members({ business, onOpen }: { business: AccountBusiness; onOpen: (use
     confirmLabel: revoke ? "חסימה" : "שחזור", withReason: true, danger: revoke,
     run: async (reason) => { await api(`/businesses/${id}/members/${m.userId}/${revoke ? "revoke" : "restore"}`, { body: { reason } }); reload(); },
   });
+  const [newEmail, setNewEmail] = useState("");
+  const [newRole, setNewRole] = useState("EMPLOYEE");
+  const add = (address: string) => setConfirm({
+    title: "הוספת משתמש לעסק", text: `${address} יקבל גישה לעסק בתפקיד ${ROLE_HE[newRole] ?? newRole}.`,
+    confirmLabel: "הוספה", withReason: true,
+    run: async (reason) => { await api(`/businesses/${id}/members`, { body: { email: address, role: newRole, reason } }); setNewEmail(""); reload(); },
+  });
   const setOffice = (m: Member) => {
     const office = window.prompt("שם המשרד", m.officeName ?? "");
     if (office === null || office.trim() === "") return;
@@ -108,6 +115,14 @@ function Members({ business, onOpen }: { business: AccountBusiness; onOpen: (use
         })}</tbody>
       </table>
     </div>}
+    <form className="adm-row" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); add(newEmail.trim()); }}>
+      <input className="adm-input" dir="ltr" type="email" required aria-label="מייל של משתמש קיים" placeholder="מייל של משתמש קיים"
+        value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
+      <select className="adm-select" aria-label="תפקיד" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+        {CHANGEABLE.map((r) => <option key={r} value={r}>{ROLE_HE[r] ?? r}</option>)}
+      </select>
+      <button className="adm-btn">הוספה לעסק</button>
+    </form>
     {confirm && <Confirm request={confirm} onClose={() => setConfirm(null)} />}
   </section>;
 }

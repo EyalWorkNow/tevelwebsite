@@ -25,7 +25,7 @@ export interface Meta {
 }
 interface SessionBody { email: string; csrfToken: string }
 
-export type Tab = "dashboard" | "accounts" | "create" | "accountant" | "firms" | "settings" | "access" | "notifications" | "audit";
+export type Tab = "dashboard" | "accounts" | "create" | "accountant" | "settings" | "access" | "notifications" | "audit";
 
 const tabs: readonly [Tab, string][] = [
   ["dashboard", "דשבורד"], ["accounts", "חשבונות"], ["settings", "הגדרות"],
@@ -35,9 +35,6 @@ const tabs: readonly [Tab, string][] = [
 const shortcuts: readonly { tab: Tab; label: string; description: string }[] = [
   { tab: "accountant", label: "הוסף רואה חשבון", description: "פתיחת חשבון ושיוך לעסק קיים" },
   { tab: "create", label: "הוסף משתמש", description: "פתיחת חשבון משתמש במערכת" },
-  { tab: "firms", label: "הוסף משרד רואי חשבון", description: "ניהול לקוחות, צוות והרשאות משרד" },
-  { tab: "settings", label: "הגדרות", description: "הגדרות פלטפורמה ופרטי עסקים" },
-  { tab: "access", label: "ניהול הרשאות", description: "בדיקת גישה ותפקידים לפי עסק" },
 ];
 
 export default function AdminApp() {
@@ -133,11 +130,6 @@ export default function AdminApp() {
         setOpenUser(userId);
       }} />}
       {tab === "access" && <AdminAccess onOpen={setOpenUser} />}
-      {tab === "firms" && <section className="adm-card" aria-labelledby="adm-firm-title">
-        <h2 className="adm-h2" id="adm-firm-title">הוספת משרד רואי חשבון</h2>
-        <p className="adm-sub">פתיחת משרד עם מנהל, עובדים ותיקי לקוחות דורשת הגדרת גישה נפרדת לכל משרד. האפשרות עדיין אינה זמינה.</p>
-        <button type="button" className="adm-btn-ghost" onClick={() => navigate("accountant")}>הוספת רואה חשבון לעסק קיים</button>
-      </section>}
       {tab === "accounts" && <Accounts meta={meta} onOpen={setOpenUser} refresh={refresh} onNotify={compose} />}
       {tab === "create" && <CreateUser meta={meta} onCreated={openCreated} />}
       {tab === "accountant" && <AccountantRegistration meta={meta} onCreated={openCreated} />}

@@ -44,7 +44,10 @@ export default function CreateUser({ meta, onCreated, accountantBusiness }: {
         business: f.withBusiness ? { legalName: f.legalName.trim(), businessType: f.businessType, taxId: f.taxId.trim(), profile } : null,
         plan: f.withBusiness && f.plan ? { planCode: f.plan, until: f.until || null, note: f.note.trim() } : null,
       };
-      const created = await api<{ userId: string }>(endpoint, { body });
+      const created = await api<{ userId: string }>(endpoint, { body }).catch((err: unknown) => {
+        if (!(err instanceof ApiError && err.code === "TAX_ID_EXISTS" && window.confirm(`${err.message}\nליצור בכל זאת עסק נוסף עם אותו מספר?`))) throw err;
+        return api<{ userId: string }>(endpoint, { body: { ...body, allowDuplicateTaxId: true } });
+      });
       setF(empty);
       onCreated(created.userId);
     } catch (err) {

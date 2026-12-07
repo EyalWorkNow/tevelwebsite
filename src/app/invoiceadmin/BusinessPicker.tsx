@@ -66,7 +66,7 @@ export default function BusinessPicker({ selectedId, onSelect, onClear, heading,
         }}>
           <label className="adm-field" style={{ flex: "1 1 16rem" }}><span>חיפוש עסק</span>
             <input className="adm-input" type="search" name="business" required maxLength={200}
-              placeholder="שם העסק, ח.פ. או דוא״ל הבעלים" />
+              placeholder="שם העסק, ח.פ. או דוא״ל" />
           </label>
           <button type="submit" className="adm-btn" style={{ alignSelf: "flex-end" }}>חיפוש</button>
         </form>
@@ -81,7 +81,8 @@ export default function BusinessPicker({ selectedId, onSelect, onClear, heading,
                   return <li className="adm-row" key={business.businessId} style={{ marginTop: 8 }}>
                     <span>{name}{business.tradingName && business.tradingName !== business.legalName && ` · ${business.legalName}`}</span>
                     {business.taxId && <bdi className="adm-muted">{business.taxId}</bdi>}
-                    {business.email && <bdi className="adm-muted">{business.email}</bdi>}
+                    {account.businesses.length > 0 && business.role === "OWNER" && <span className="adm-muted">בעלים: <bdi>{account.email}</bdi></span>}
+                    {business.email && <span className="adm-muted">מייל העסק: <bdi>{business.email}</bdi></span>}
                     {business.status !== "ACTIVE" && <StatusPill kind="business" status={business.status} />}
                     <button className="adm-btn-ghost" type="button" aria-label={`בחירת העסק ${name}`}
                       aria-pressed={selectedId === business.businessId} onClick={() => onSelect(business, account)}>
