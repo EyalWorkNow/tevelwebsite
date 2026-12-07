@@ -9,7 +9,7 @@ import AdminOverview from "./AdminOverview";
 import { AdminAccess, AdminSettings } from "./AdminSettings";
 import AuditLog from "./AuditLog";
 import AccountDrawer from "./AccountDrawer";
-import Notifications, { type AudiencePick } from "./Notifications";
+import Notifications, { TEST_KEY, type AudiencePick } from "./Notifications";
 import Automations from "./Automations";
 import SystemPushes from "./SystemPushes";
 
@@ -83,7 +83,13 @@ export default function AdminApp() {
   };
 
   const logout = async () => {
-    await api("/auth/logout", { body: {} }).catch(() => undefined);
+    try { await api("/auth/logout", { body: {} }); }
+    catch (err) {
+      // 401 = already signed out. Anything else: the session may still be live, so say so.
+      if (!(err instanceof ApiError && err.status === 401)) { window.alert("היציאה נכשלה והחיבור עדיין פעיל. נסו שוב."); return; }
+    }
+    // The notification test box remembers a name and address; do not leave them on the computer.
+    window.localStorage.removeItem(TEST_KEY);
     setState("out");
     setMeta(null);
   };

@@ -89,7 +89,7 @@ export function audienceText(type: string, value: string | null, label?: string)
 /* ---------------------------------------------------------------- the remembered test recipient */
 
 export interface TestRecipient { userId: string; label: string }
-const TEST_KEY = "tevel-adm-test-recipient";
+export const TEST_KEY = "tevel-adm-test-recipient";
 export function loadTestRecipient(): TestRecipient | null {
   try {
     const v = JSON.parse(window.localStorage.getItem(TEST_KEY) ?? "null") as TestRecipient | null;

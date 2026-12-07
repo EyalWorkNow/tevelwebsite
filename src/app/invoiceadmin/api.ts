@@ -43,6 +43,7 @@ const ERRORS: Record<string, string> = {
   ORIGIN_FORBIDDEN: "הדף הזה לא מורשה לגשת לשרת.",
   RATE_LIMITED: "יותר מדי בקשות. כדאי לחכות דקה.",
   CSRF_INVALID: "פג תוקף הטופס. כדאי לרענן את הדף.",
+  OWNER_ONLY: "הפעולה מותרת לבעלי הקונסולה בלבד.",
   USER_EXISTS: "כבר קיים משתמש עם המייל הזה.",
   PASSWORD_POLICY: "הסיסמה חלשה מדי (לפחות 12 תווים).",
   PAID_PLAN_ACTIVE: "לעסק יש מנוי בתשלום פעיל. צריך לאשר החלפה במפורש.",
