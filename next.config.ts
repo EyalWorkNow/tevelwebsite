@@ -26,8 +26,17 @@ const ADMIN_CSP = [
 
 const nextConfig: NextConfig = {
   // Friendly spellings for the shareable executive summary page
+  // The admin console has its own origin, so scripts on the marketing site cannot act in an admin session.
+  // admin.tevel.space serves the console and its assets only; everything else there goes back to www.
   async redirects() {
-    return ["/tahles", "/takhles", "/tachlas", "/tachless"].map((source) => ({ source, destination: "/tachles", permanent: true }));
+    const admin = [{ type: "host" as const, value: "admin.tevel.space" }];
+    const site = [{ type: "host" as const, value: "www.tevel.space" }];
+    return [
+      { source: "/", has: admin, destination: "/invoiceadmin", permanent: false },
+      { source: "/:path((?!_next/|invoiceadmin|brand/|icon\\.svg|favicon\\.ico).+)", has: admin, destination: "https://www.tevel.space/:path", permanent: false },
+      { source: "/invoiceadmin/:path*", has: site, destination: "https://admin.tevel.space/invoiceadmin/:path*", permanent: false },
+      ...["/tahles", "/takhles", "/tachlas", "/tachless"].map((source) => ({ source, destination: "/tachles", permanent: true })),
+    ];
   },
   async headers() {
     return [
