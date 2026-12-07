@@ -7,6 +7,7 @@ import CreateUser from "./CreateUser";
 import AccountantRegistration from "./AccountantRegistration";
 import AdminOverview from "./AdminOverview";
 import { AdminAccess, AdminSettings } from "./AdminSettings";
+import { getPasskeyAssertion } from "./passkey";
 import AuditLog from "./AuditLog";
 import AccountDrawer from "./AccountDrawer";
 import Notifications, { TEST_KEY, type AudiencePick } from "./Notifications";
@@ -176,8 +177,12 @@ function SignIn({ onIn }: { onIn: (s: SessionBody) => Promise<void> }) {
   const verify = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError("");
-    try { await onIn(await api<SessionBody>("/auth/verify", { body: { code: code.trim() } })); }
-    catch (err) { setError(err instanceof ApiError ? err.message : "שגיאה"); }
+    try {
+      let body = await api<SessionBody & { passkey?: Record<string, unknown> }>("/auth/verify", { body: { code: code.trim() } });
+      if (body.passkey) body = await api<SessionBody>("/auth/passkey", { body: { response: await getPasskeyAssertion(body.passkey) } });
+      await onIn(body);
+    }
+    catch (err) { setError(err instanceof ApiError ? err.message : "האימות במפתח הגישה לא הושלם. צריך לבקש קוד חדש."); }
     finally { setBusy(false); }
   };
 

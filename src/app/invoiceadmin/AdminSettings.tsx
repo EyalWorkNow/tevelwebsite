@@ -6,6 +6,7 @@ import { StatusPill, type AccountBusiness } from "./Accounts";
 import type { Meta } from "./AdminApp";
 import BusinessPicker from "./BusinessPicker";
 import Confirm, { type ConfirmRequest } from "./Confirm";
+import { createPasskey } from "./passkey";
 
 export function AdminSettings({ meta, onOpen }: { meta: Meta; onOpen: (userId: string, businessId: string) => void }) {
   return <>
@@ -19,9 +20,56 @@ export function AdminSettings({ meta, onOpen }: { meta: Meta; onOpen: (userId: s
         <dt>הרשמה עצמאית</dt><dd>{meta.selfSignup ? "פעילה" : "כבויה"}</dd>
       </dl>
     </section>
+    <Passkeys />
     <BusinessPicker heading="הגדרות עסק" description="בחרו עסק לפתיחת הכרטיס שבו עורכים פרטי עסק, סטטוס ומנוי."
       selectedId={undefined} onClear={() => {}} onSelect={(business, account) => onOpen(account.userId, business.businessId)} />
   </>;
+}
+
+interface Passkey { id: string; name: string; createdAt: string; lastUsedAt: string | null }
+
+function Passkeys() {
+  const [keys, setKeys] = useState<Passkey[] | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  useEffect(() => {
+    api<{ passkeys: Passkey[] }>("/passkeys").then(
+      ({ passkeys }) => setKeys(passkeys),
+      (e: unknown) => setError(e instanceof ApiError ? e.message : "טעינת מפתחות הגישה נכשלה."),
+    );
+  }, [revision]);
+  const add = async () => {
+    setBusy(true); setError("");
+    try {
+      const { options } = await api<{ options: Record<string, unknown> }>("/passkeys/options", { body: {} });
+      await api("/passkeys", { body: { name: name.trim() || "מפתח גישה", response: await createPasskey(options) } });
+      setName(""); setRevision((v) => v + 1);
+    } catch (e) { setError(e instanceof ApiError ? e.message : "ההוספה בוטלה או נכשלה."); }
+    finally { setBusy(false); }
+  };
+  const remove = (k: Passkey) => setConfirm({
+    title: "הסרת מפתח גישה",
+    text: keys?.length === 1 ? `${k.name} הוא המפתח האחרון. אחרי ההסרה הכניסה תהיה בקוד במייל בלבד.` : `להסיר את ${k.name}?`,
+    confirmLabel: "הסרה", danger: true,
+    run: async () => { await api(`/passkeys/${k.id}/remove`, { body: {} }); setRevision((v) => v + 1); },
+  });
+  return <section className="adm-card" aria-labelledby="adm-pk-title">
+    <h2 className="adm-h2" id="adm-pk-title">מפתחות גישה (passkey)</h2>
+    <p className="adm-sub">אחרי הוספת מפתח, כניסה לניהול דורשת גם אותו ולא רק קוד במייל. מומלץ להוסיף שניים, למקרה שמכשיר אובד.</p>
+    {error && <p className="adm-error" role="alert">{error}</p>}
+    {keys && <ul className="adm-list">
+      {keys.map((k) => <li key={k.id}><bdi>{k.name}</bdi> <span className="adm-muted">· נוסף {new Date(k.createdAt).toLocaleDateString("he-IL")}</span>
+        <button type="button" className="adm-btn-ghost" onClick={() => remove(k)}>הסרה</button></li>)}
+    </ul>}
+    <div className="adm-row">
+      <input className="adm-input" placeholder="שם המכשיר" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+      <button type="button" className="adm-btn" disabled={busy} onClick={() => void add()}>הוספת מפתח</button>
+    </div>
+    {confirm && <Confirm request={confirm} onClose={() => setConfirm(null)} />}
+  </section>;
 }
 
 interface Member {
