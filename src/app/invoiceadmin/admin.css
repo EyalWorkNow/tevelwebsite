@@ -217,7 +217,7 @@
   color: var(--color-paper);
   cursor: pointer;
 }
-.adm-quick-action:nth-child(-n + 2) {
+.adm-quick-action:first-child {
   border-color: color-mix(in srgb, var(--color-brand) 60%, var(--color-line));
 }
 .adm-quick-action span { color: var(--color-muted); font-size: 13px; }
@@ -231,3 +231,11 @@
 .adm-overview-stats { margin: 0; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
 .adm-overview-stats dt { color: var(--color-stone); }
 .adm-overview-stats dd { margin: 4px 0 0; font-size: 26px; font-variant-numeric: tabular-nums; }
+
+.adm-kbd { font-family: var(--font-mono, monospace); border: 1px solid var(--color-line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.adm-palette-bg { align-items: flex-start; padding-top: 12vh; }
+.adm-palette { list-style: none; margin: 10px 0 0; padding: 0; max-height: 52vh; overflow-y: auto; }
+.adm-palette button { display: flex; flex-direction: column; width: 100%; text-align: start; padding: 8px 10px; border-radius: 8px; background: none; border: 0; color: inherit; cursor: pointer; }
+.adm-palette button[aria-current="true"] { background: rgba(255,255,255,.08); }
+.adm-palette span { font-size: 12px; overflow-wrap: anywhere; }
+.adm-danger-zone { margin-top: 18px; padding: 12px; border: 1px solid rgba(239,68,68,.45); border-radius: 12px; }

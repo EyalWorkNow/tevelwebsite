@@ -102,7 +102,9 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
   const u = detail.user;
   const [name, setName] = useState(u.displayName ?? "");
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(u.email);
   const [error, setError] = useState("");
+  const ownsDocuments = detail.businesses.some((b) => b.role === "OWNER" && b.usage.finalizedDocuments > 0);
   const suspended = u.status !== "ACTIVE";
   const f = detail.mfa;
   const passkeyCount = f ? f.passkeys.length : u.mfa.passkeys;
@@ -133,6 +135,7 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
         <dt>עסקים</dt><dd>{detail.businesses.map((b) => `${b.profile.tradingName ?? b.profile.legalName} (${ROLE_HE[b.role] ?? b.role})`).join(", ") || "—"}</dd>
       </dl>
       <hr className="adm-sep" />
+      <h3 className="adm-h3">פרטים</h3>
       <div className="adm-grid">
         <label className="adm-field"><span>שם מלא</span>
           <div className="adm-row" style={{ flexWrap: "nowrap" }}>
@@ -140,6 +143,21 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
             <button className="adm-btn-ghost" disabled={name.trim().length < 2 || name === (u.displayName ?? "")} onClick={saveName}>שמירה</button>
           </div>
         </label>
+        <label className="adm-field"><span>מייל כניסה</span>
+          <div className="adm-row" style={{ flexWrap: "nowrap" }}>
+            <input className="adm-input" dir="ltr" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={u.email.endsWith(".invalid")} />
+            <button className="adm-btn-ghost" disabled={!email.includes("@") || email.trim().toLowerCase() === u.email.toLowerCase()} onClick={() => setConfirm({
+              title: "שינוי מייל הכניסה", text: `הכניסה תעבור מ-${u.email} אל ${email.trim()}. הכתובת החדשה לא מאומתת מראש, אז בדקו שוב את האיות. כל החיבורים ינותקו, ושתי הכתובות יקבלו הודעה.`,
+              confirmLabel: "שינוי", withReason: true, danger: true, typeToConfirm: email.trim(),
+              run: async (reason) => { await api(`/users/${u.userId}/email`, { body: { email: email.trim(), reason } }); done("מייל הכניסה עודכן"); },
+            })}>שינוי</button>
+          </div>
+        </label>
+      </div>
+      <hr className="adm-sep" />
+      <h3 className="adm-h3">כניסה וסיסמה</h3>
+      <p className="adm-muted">סיסמה, ניתוק מכשירים ואימות דו-שלבי. שום נתון לא נמחק.</p>
+      <div className="adm-grid">
         <label className="adm-field"><span>סיסמה חדשה</span>
           <div className="adm-row" style={{ flexWrap: "nowrap" }}>
             <input className="adm-input adm-mono" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="12 תווים לפחות" />
@@ -170,6 +188,12 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
           confirmLabel: "איפוס", withReason: true, danger: true, typeToConfirm: u.email,
           run: async (reason) => { await api(`/users/${u.userId}/mfa/reset`, { body: { confirmEmail: u.email, reason } }); done("האימות הדו-שלבי אופס והחיבורים נותקו"); },
         })}>איפוס אימות דו-שלבי</button>
+      </div>
+      <div className="adm-danger-zone">
+        <h3 className="adm-h3">השהיה ומחיקה</h3>
+        <p className="adm-muted"><strong>הקפאה</strong> חוסמת כניסה ואפשר לבטל אותה. <strong>מחיקה</strong> היא לצמיתות.</p>
+        {ownsDocuments && <p className="adm-muted">המחיקה חסומה: בעסק שבבעלות המשתמש הופקו מסמכים, וחובה לשמור אותם. אפשר להקפיא.</p>}
+        <div className="adm-row">
         {suspended ? (
           <button className="adm-btn" onClick={() => setConfirm({
             title: "הפעלת המשתמש", text: "המשתמש יוכל להתחבר שוב.", confirmLabel: "הפעלה", withReason: true,
@@ -181,11 +205,12 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
             run: async (reason) => { await api(`/users/${u.userId}/suspend`, { body: { reason } }); done("המשתמש הושהה"); },
           })}>הקפאת משתמש</button>
         )}
-        <button className="adm-btn-danger" onClick={() => setConfirm({
+        <button className="adm-btn-danger" disabled={ownsDocuments} onClick={() => setConfirm({
           title: "מחיקת משתמש", text: `החשבון ${u.email} יימחק לצמיתות: הכניסה תיחסם, הפרטים יוסרו והעסק שבבעלותו ייסגר. אי אפשר לשחזר. מחיקה אפשרית רק אם אין מסמכים שהופקו.`,
           confirmLabel: "מחיקה", withReason: true, danger: true, typeToConfirm: u.email,
           run: async (reason) => { await api(`/users/${u.userId}/delete`, { body: { confirmEmail: u.email, reason } }); done("המשתמש נמחק"); },
         })}>מחיקת משתמש</button>
+        </div>
       </div>
     </section>
   );

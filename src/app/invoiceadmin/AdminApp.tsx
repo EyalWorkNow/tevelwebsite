@@ -13,6 +13,8 @@ import AccountDrawer from "./AccountDrawer";
 import Notifications, { TEST_KEY, type AudiencePick } from "./Notifications";
 import Automations from "./Automations";
 import SystemPushes from "./SystemPushes";
+import Insights from "./Insights";
+import { Help, Palette, useShortcuts, type Command } from "./Commands";
 
 export interface Meta {
   adminEmail: string;
@@ -54,6 +56,17 @@ export default function AdminApp() {
     window.scrollTo({ top: 0 });
   }, []);
 
+  const [overlay, setOverlay] = useState<"palette" | "help" | null>(null);
+  const openPalette = useCallback(() => setOverlay("palette"), []);
+  const openHelp = useCallback(() => setOverlay("help"), []);
+  const closeOverlay = useCallback(() => setOverlay(null), []);
+  const navigate = useCallback((next: Tab) => {
+    setOpenUser(null);
+    setSettingsBusinessId(undefined);
+    setTab(next);
+  }, []);
+  useShortcuts(navigate, openPalette, openHelp);
+
   const enter = useCallback(async (session: SessionBody) => {
     setCsrf(session.csrfToken);
     setMeta(await api<Meta>("/meta"));
@@ -70,12 +83,6 @@ export default function AdminApp() {
     window.addEventListener("adm-expired", onExpired);
     return () => window.removeEventListener("adm-expired", onExpired);
   }, []);
-
-  const navigate = (next: Tab) => {
-    setOpenUser(null);
-    setSettingsBusinessId(undefined);
-    setTab(next);
-  };
 
   const openCreated = (id: string) => {
     setRefresh((value) => value + 1);
@@ -98,6 +105,15 @@ export default function AdminApp() {
   if (state === "loading") return <div className="adm-wrap"><p className="adm-muted" style={{ paddingTop: 80, textAlign: "center" }}>טוען…</p></div>;
   if (state === "out" || meta === null) return <SignIn onIn={enter} />;
 
+  const commands: Command[] = [
+    { label: "הוסף משתמש", hint: "C", run: () => navigate("create") },
+    { label: "הוסף רואה חשבון", run: () => navigate("accountant") },
+    { label: "שלח התראה", run: () => compose(null) },
+    ...tabs.map(([key, label]) => ({ label: `מעבר אל ${label}`, run: () => navigate(key) })),
+    { label: "קיצורי מקלדת", hint: "?", run: openHelp },
+    { label: "יציאה", run: () => void logout() },
+  ];
+
   return (
     <div className="adm-wrap">
       <header className="adm-top">
@@ -111,7 +127,8 @@ export default function AdminApp() {
         </div>
         <button className="adm-btn-ghost adm-btn-lg" onClick={() => compose(null)} data-testid="cta-notify">שלח התראה</button>
       </div>
-      <nav className="adm-quick-actions" aria-label="פעולות בסיסיות">
+      <nav className="adm-quick-actions" aria-label="פעולות מהירות">
+        <button type="button" className="adm-quick-action" onClick={openPalette}><strong>חיפוש משתמש</strong><span>ניהול, עריכה ומחיקה · ⌘K</span></button>
         {shortcuts.map(({ tab: target, label, description }) => (
           <button type="button" key={target} className="adm-quick-action"
             data-testid={target === "accountant" ? "cta-accountant-registration" : undefined}
@@ -119,6 +136,8 @@ export default function AdminApp() {
             <strong>{label}</strong><span>{description}</span>
           </button>
         ))}
+        <button type="button" className="adm-quick-action" onClick={() => compose(null)}><strong>שלח התראה</strong><span>למשתמש או לקבוצה</span></button>
+        <button type="button" className="adm-quick-action" onClick={openHelp}><strong>קיצורי מקלדת</strong><span>לחצו ?</span></button>
       </nav>
       {meta.authMode === "supabase" && !meta.supabaseAdminConfigured && (
         <div className="adm-card" role="status" style={{ borderColor: "var(--color-amber)" }}>
@@ -131,7 +150,7 @@ export default function AdminApp() {
             onClick={() => navigate(key)}>{label}</button>
         ))}
       </nav>
-      {tab === "dashboard" && <AdminOverview navigate={navigate} />}
+      {tab === "dashboard" && <><AdminOverview navigate={navigate} /><Insights onOpen={setOpenUser} /></>}
       {tab === "settings" && <AdminSettings meta={meta} onOpen={(userId, businessId) => {
         setSettingsBusinessId(businessId);
         setOpenUser(userId);
@@ -153,7 +172,9 @@ export default function AdminApp() {
         </>
       )}
       {tab === "audit" && <AuditLog />}
-      {openUser !== null && <AccountDrawer meta={meta} userId={openUser} focusBusinessId={tab === "settings" ? settingsBusinessId : undefined}
+      {overlay === "palette" && <Palette commands={commands} onOpenUser={setOpenUser} onClose={closeOverlay} />}
+      {overlay === "help" && <Help onClose={closeOverlay} />}
+      {openUser !== null && <AccountDrawer key={openUser} meta={meta} userId={openUser} focusBusinessId={tab === "settings" ? settingsBusinessId : undefined}
         onClose={() => { setOpenUser(null); setSettingsBusinessId(undefined); setRefresh((n) => n + 1); }}
         onNotify={compose} />}
     </div>

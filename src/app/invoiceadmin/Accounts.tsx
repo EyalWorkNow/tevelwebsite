@@ -148,7 +148,8 @@ export default function Accounts({ meta, onOpen, refresh, onNotify }: { meta: Me
                       <td className="adm-mono">{b.reduce((n, x) => n + x.documentCount, 0)}</td>
                       <td className="adm-mono">{fmtDate(row.createdAt)}</td>
                       <td className="adm-mono">{fmtDateTime(row.lastActiveAt)}</td>
-                      <td><button className="adm-btn-ghost adm-acc-notify" disabled={row.status !== "ACTIVE"} title={row.status !== "ACTIVE" ? "המשתמש מושהה" : "שליחת התראה למשתמש הזה"}
+                      <td><button type="button" className="adm-btn adm-acc-notify" onClick={(e) => { e.stopPropagation(); onOpen(row.userId); }} onKeyDown={(e) => e.stopPropagation()}>ניהול</button>
+                        <button className="adm-btn-ghost adm-acc-notify" disabled={row.status !== "ACTIVE"} title={row.status !== "ACTIVE" ? "המשתמש מושהה" : "שליחת התראה למשתמש הזה"}
                         onClick={(e) => { e.stopPropagation(); onNotify(notifyPick(row)); }} onKeyDown={(e) => e.stopPropagation()} data-testid="row-notify">שלח התראה</button></td>
                     </tr>
                   );

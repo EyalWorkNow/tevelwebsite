@@ -26,6 +26,7 @@ export const ACTION_HE: Record<string, string> = {
   "admin.passkey_added": "נוסף מפתח גישה",
   "admin.passkey_removed": "הוסר מפתח גישה",
   "user.viewed": "צפייה בכרטיס משתמש",
+  "user.email_changed": "מייל הכניסה שונה",
   "member.added": "משתמש נוסף לעסק",
   "admin.sign_out": "יציאה מהניהול",
   "user.created": "משתמש נוצר",

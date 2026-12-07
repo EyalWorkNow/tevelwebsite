@@ -44,6 +44,7 @@ const ERRORS: Record<string, string> = {
   RATE_LIMITED: "יותר מדי בקשות. כדאי לחכות דקה.",
   CSRF_INVALID: "פג תוקף הטופס. כדאי לרענן את הדף.",
   PASSKEY_INVALID: "מפתח הגישה לא אומת. אפשר לנסות שוב.",
+  ADMIN_ACCOUNT: "אי אפשר לעשות את זה לחשבון של בעלי הקונסולה.",
   OWNER_ONLY: "הפעולה מותרת לבעלי הקונסולה בלבד.",
   USER_EXISTS: "כבר קיים משתמש עם המייל הזה.",
   PASSWORD_POLICY: "הסיסמה חלשה מדי (לפחות 12 תווים).",
