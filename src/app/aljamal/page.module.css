@@ -1,17 +1,23 @@
-/* The design is a 440×956 frame; --u is one design pixel, so the whole frame scales to fit the screen. */
+/* The design is a 440×956 frame; --u is one design pixel. A phone browser is shorter than that (its bars),
+   so down to 811 design pixels the empty gaps shrink (--k) instead of the whole page. */
 .page { min-height: 100svh; background: #2e2f35; display: flex; justify-content: center; overflow: hidden; }
-.stage { --u: min(100vw / 440, 100svh / 956, 1px); position: relative; flex: none; width: calc(440 * var(--u)); height: calc(956 * var(--u)); align-self: center; }
+.stage {
+  --u: min(100vw / 440, 100svh / 811, 1px);
+  --h: min(100svh, 956 * var(--u));
+  --k: calc((956 * var(--u) - var(--h)) / 145);
+  position: relative; flex: none; width: calc(440 * var(--u)); height: var(--h); align-self: center;
+}
 .stage > * { position: absolute; margin: 0; }
-.phone { left: 0; top: calc(222 * var(--u)); width: 100%; }
-.logos { left: calc(100 * var(--u)); top: calc(89 * var(--u)); display: flex; align-items: center; gap: calc(23 * var(--u)); }
+.phone { left: 0; top: calc(222 * var(--u) - 90 * var(--k)); width: 100%; }
+.logos { left: calc(100 * var(--u)); top: calc(89 * var(--u) - 53 * var(--k)); display: flex; align-items: center; gap: calc(23 * var(--u)); }
 .kalimo { width: calc(126 * var(--u)); }
 .tevel { width: calc(92 * var(--u)); }
-.title { left: 0; top: calc(192 * var(--u)); width: 100%; color: #fa5a7d; text-align: center; white-space: nowrap; }
+.title { left: 0; top: calc(192 * var(--u) - 84 * var(--k)); width: 100%; color: #fa5a7d; text-align: center; white-space: nowrap; }
 .title span { display: block; }
 .title b { color: #fff; font-weight: inherit; }
 .line1 { font-size: calc(45 * var(--u)); line-height: calc(60 * var(--u)); }
-.line2 { font-size: calc(74 * var(--u)); line-height: calc(76 * var(--u)); }
-.store { top: calc(380 * var(--u)); width: calc(158 * var(--u)); text-align: center; color: #fff; font-size: calc(25 * var(--u)); border-radius: calc(40 * var(--u)); transition: transform .15s; }
+.line2 { font-size: calc(60 * var(--u)); line-height: calc(76 * var(--u)); }
+.store { top: calc(380 * var(--u) - 94 * var(--k)); width: calc(158 * var(--u)); text-align: center; color: #fff; font-size: calc(25 * var(--u)); border-radius: calc(40 * var(--u)); transition: transform .15s; }
 .store img { display: block; width: 100%; }
 .store span { display: block; margin-top: calc(1 * var(--u)); }
 .store:active { transform: scale(.96); }
