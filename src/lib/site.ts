@@ -17,7 +17,7 @@ export const slugs = {
   products: ["information-systems", "custom-crm", "erp-operations", "ai-for-business", "integrations", "mobile-apps", "tevel-invoice"],
   stories: ["service-at-scale", "operations-company", "sales-team", "training-organization"],
   posts: ["when-custom-crm", "when-not-ai", "automation-fit", "ai-service-architecture", "build-vs-buy", "manual-process-cost"],
-  legal: ["privacy", "terms", "accessibility", "cookies", "tevel-invoice"],
+  legal: ["privacy", "terms", "accessibility", "cookies", "tevel-invoice", "tevel-invoice-delete-account"],
 };
 
 // Display names shared by nav, footer and pages.
@@ -28,7 +28,7 @@ export const names = {
   productsDesc: ["Back Office, פורטלים ודשבורדים", "מחזור החיים האמיתי של הלקוח", "רכש, מלאי, הזמנות ותפעול", "Agents, Copilots, RAG", "מערכות שמדברות זו עם זו", "מאפיון ועד השקה", "מסמכים ופעילות עסקית-פיננסית"],
   stories: ["מוקד שירות בסקייל", "חברת תפעול והפצה", "צוות מכירות", "ארגון הדרכה"],
   posts: ["מתי Custom CRM מוצדק?", "מתי לא צריך AI?", "איך מזהים תהליך שמתאים לאוטומציה?", "AI Customer Service Architecture", "Build vs Buy vs Integrate", "כמה עולה תהליך ידני?"],
-  legal: ["מדיניות פרטיות", "תנאי שימוש", "הצהרת נגישות", "מדיניות עוגיות", "תנאי שימוש Tevel Invoice"],
+  legal: ["מדיניות פרטיות", "תנאי שימוש", "הצהרת נגישות", "מדיניות עוגיות", "תנאי שימוש Tevel Invoice", "מחיקת חשבון Tevel Invoice"],
 };
 
 export type NavLink = { href: string; label: string; desc?: string; icon?: string };
