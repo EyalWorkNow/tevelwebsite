@@ -1,0 +1,21 @@
+/* The design is a 440×956 frame; --u is one design pixel, so the whole frame scales to fit the screen. */
+.page { min-height: 100svh; background: #2e2f35; display: flex; justify-content: center; overflow: hidden; }
+.stage { --u: min(100vw / 440, 100svh / 956, 1px); position: relative; flex: none; width: calc(440 * var(--u)); height: calc(956 * var(--u)); align-self: center; }
+.stage > * { position: absolute; margin: 0; }
+.phone { left: 0; top: calc(222 * var(--u)); width: 100%; }
+.logos { left: calc(100 * var(--u)); top: calc(89 * var(--u)); display: flex; align-items: center; gap: calc(23 * var(--u)); }
+.kalimo { width: calc(126 * var(--u)); }
+.tevel { width: calc(92 * var(--u)); }
+.title { left: 0; top: calc(192 * var(--u)); width: 100%; color: #fa5a7d; text-align: center; white-space: nowrap; }
+.title span { display: block; }
+.title b { color: #fff; font-weight: inherit; }
+.line1 { font-size: calc(45 * var(--u)); line-height: calc(60 * var(--u)); }
+.line2 { font-size: calc(74 * var(--u)); line-height: calc(76 * var(--u)); }
+.store { top: calc(380 * var(--u)); width: calc(158 * var(--u)); text-align: center; color: #fff; font-size: calc(25 * var(--u)); border-radius: calc(40 * var(--u)); transition: transform .15s; }
+.store img { display: block; width: 100%; }
+.store span { display: block; margin-top: calc(1 * var(--u)); }
+.store:active { transform: scale(.96); }
+.store:focus-visible { outline: 2px solid #fff; }
+.android { left: calc(52 * var(--u)); }
+.apple { left: calc(225 * var(--u)); }
+.camel { left: calc(89 * var(--u)); bottom: 0; width: calc(262 * var(--u)); pointer-events: none; }

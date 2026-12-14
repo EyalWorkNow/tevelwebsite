@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation";
 export default function SiteChrome({ children, campaignFooter }: { children: React.ReactNode; campaignFooter?: React.ReactNode }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/sign/")) return null;
+  // App download page: the design is the whole screen.
+  if (pathname === "/aljamal") return null;
   // The invoicing admin console: private, no marketing chrome and no tracking.
   if (pathname === "/invoiceadmin" || pathname?.startsWith("/invoiceadmin/")) return null;
   if (pathname === "/app14" && campaignFooter) return <>{campaignFooter}</>;
