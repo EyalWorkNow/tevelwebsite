@@ -20,6 +20,9 @@ export interface Meta {
   adminEmail: string;
   plans: { code: string; name: string; monthlyMinor: number; invoiceLimit: number | null }[];
   businessTypes: string[];
+  features: { key: string; label: string; group: string; hint: string }[];
+  featureProfiles: { key: string; label: string; hint: string; features: string[] }[];
+  suggestedProfiles: Record<string, string>;
   authMode: "local" | "supabase";
   supabaseAdminConfigured: boolean;
   /** EXTERNAL_SIGNIN_ENABLED on the API (absent on an older API = on). */

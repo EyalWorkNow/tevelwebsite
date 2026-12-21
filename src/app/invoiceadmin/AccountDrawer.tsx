@@ -8,6 +8,7 @@ import { AuditTable, type AuditRow } from "./AuditLog";
 import Confirm, { type ConfirmRequest } from "./Confirm";
 import { UserNotificationsPanel, type AudiencePick } from "./Notifications";
 import { strongPassword } from "./CreateUser";
+import FeaturePicker, { type FeatureChoice } from "./FeaturePicker";
 import { BUSINESS_TYPE_HE, PLAN_HE, PROVIDER_HE, ROLE_HE, SUB_STATUS_HE, fmtDate, fmtDateTime } from "./labels";
 
 interface Profile {
@@ -216,6 +217,34 @@ function UserCard({ detail, meta, setConfirm, done }: { detail: UserDetail; meta
   );
 }
 
+/** Live editor of the features a business may use: Save → the API refuses/permits at once, the apps follow within seconds. */
+function FeaturesCard({ businessId, meta, done }: { businessId: string; meta: Meta; done: (t: string) => void }) {
+  const [saved, setSaved] = useState<FeatureChoice | null>(null);
+  const [value, setValue] = useState<FeatureChoice | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ profile: string; overrides: Record<string, boolean> }>(`/businesses/${businessId}/features`)
+      .then((r) => { const v = { profile: r.profile, overrides: r.overrides }; setSaved(v); setValue(v); })
+      .catch((e) => setError(msg(e)));
+  }, [businessId]);
+  if (value === null) return error ? <p className="adm-error" role="alert">{error}</p> : <p className="adm-muted">טוען יכולות…</p>;
+  const dirty = JSON.stringify(value) !== JSON.stringify(saved);
+  const save = async () => {
+    setError("");
+    try { await api(`/businesses/${businessId}/features`, { method: "PUT", body: value }); setSaved(value); done("היכולות עודכנו, הלקוח יראה את השינוי תוך שניות"); }
+    catch (e) { setError(msg(e)); }
+  };
+  return (
+    <>
+      <hr className="adm-sep" />
+      <h3 className="adm-h3">יכולות פתוחות ללקוח</h3>
+      <FeaturePicker meta={meta} value={value} onChange={setValue} />
+      {error && <p className="adm-error" role="alert">{error}</p>}
+      <div className="adm-row" style={{ marginTop: 12 }}><button className="adm-btn" onClick={save} disabled={!dirty}>שמירת יכולות</button></div>
+    </>
+  );
+}
+
 function BusinessCard({ b, meta, setConfirm, done }: { b: Business; meta: Meta; setConfirm: (c: ConfirmRequest) => void; done: (t: string) => void }) {
   const p = b.profile;
   const initial = {
@@ -290,6 +319,8 @@ function BusinessCard({ b, meta, setConfirm, done }: { b: Business; meta: Meta; 
       </div>
       {error && <p className="adm-error" role="alert">{error}</p>}
       <div className="adm-row" style={{ marginTop: 12 }}><button className="adm-btn" onClick={save} disabled={JSON.stringify(f) === JSON.stringify(initial)}>שמירת פרטי העסק</button></div>
+
+      <FeaturesCard businessId={b.businessId} meta={meta} done={done} />
 
       <hr className="adm-sep" />
       <h3 className="adm-h3">מנוי</h3>
