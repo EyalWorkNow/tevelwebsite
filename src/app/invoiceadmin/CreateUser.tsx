@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api, ApiError } from "./api";
 import type { Meta } from "./AdminApp";
+import FeaturePicker, { type FeatureChoice } from "./FeaturePicker";
 import { BUSINESS_TYPE_HE, PLAN_HE } from "./labels";
 
 export function strongPassword(): string {
@@ -23,6 +24,8 @@ export default function CreateUser({ meta, onCreated, accountantBusiness }: {
 }) {
   const [f, setF] = useState(empty);
   const [role, setRole] = useState("");
+  const [features, setFeatures] = useState<FeatureChoice>({ profile: "FULL", overrides: {} });
+  const [requireMfa, setRequireMfa] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (key: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -42,6 +45,8 @@ export default function CreateUser({ meta, onCreated, accountantBusiness }: {
       const body = accountantBusiness ? { ...account, role } : {
         ...account,
         business: f.withBusiness ? { legalName: f.legalName.trim(), businessType: f.businessType, taxId: f.taxId.trim(), profile } : null,
+        features: f.withBusiness ? features : null,
+        requireMfa,
         plan: f.withBusiness && f.plan ? { planCode: f.plan, until: f.until || null, note: f.note.trim() } : null,
       };
       const created = await api<{ userId: string }>(endpoint, { body }).catch((err: unknown) => {
@@ -96,7 +101,7 @@ export default function CreateUser({ meta, onCreated, accountantBusiness }: {
           <div className="adm-grid" style={{ marginTop: 12 }}>
             <label className="adm-field"><span>שם העסק (רשמי)</span><input className="adm-input" required minLength={2} value={f.legalName} onChange={set("legalName")} /></label>
             <label className="adm-field"><span>סוג עסק</span>
-              <select className="adm-select" value={f.businessType} onChange={set("businessType")}>
+              <select className="adm-select" value={f.businessType} onChange={(e) => { set("businessType")(e); setFeatures({ profile: meta.suggestedProfiles[e.target.value] ?? "FULL", overrides: {} }); }}>
                 {meta.businessTypes.map((t) => <option key={t} value={t}>{BUSINESS_TYPE_HE[t] ?? t}</option>)}
               </select>
             </label>
@@ -107,11 +112,14 @@ export default function CreateUser({ meta, onCreated, accountantBusiness }: {
             <label className="adm-field"><span>מספר</span><input className="adm-input" value={f.number} onChange={set("number")} /></label>
             <label className="adm-field"><span>עיר</span><input className="adm-input" value={f.city} onChange={set("city")} /></label>
           </div>
+          <h3 className="adm-h3" style={{ marginTop: 16 }}>יכולות</h3>
+          <FeaturePicker meta={meta} value={features} onChange={setFeatures} />
+          <label className="adm-check" style={{ marginTop: 12 }}><input type="checkbox" checked={requireMfa} onChange={(e) => setRequireMfa(e.target.checked)} /> לחייב אימות דו-שלבי (ברירת מחדל: לא, הלקוח נכנס מיד)</label>
           <h3 className="adm-h3" style={{ marginTop: 16 }}>מנוי</h3>
           <div className="adm-grid">
             <label className="adm-field"><span>מסלול</span>
               <select className="adm-select" value={f.plan} onChange={set("plan")}>
-                <option value="">בלי מסלול (יבחר בעצמו באפליקציה)</option>
+                <option value="">ברירת מחדל: ללא הגבלה, ללא חיוב</option>
                 {meta.plans.map((p) => <option key={p.code} value={p.code}>{PLAN_HE[p.code] ?? p.name}</option>)}
               </select>
             </label>
